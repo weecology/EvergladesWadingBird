@@ -29,7 +29,6 @@ library(officedown)
 library(officer)
 library(wader)
 library(ggplot2)
-library(ggmap)
 library(cowplot)
 library(scales)
 library(sf)
@@ -248,45 +247,31 @@ This was designed to give an index of abundance for small colonies and dark-colo
 \newpage
 
 ```{r regions, echo=FALSE, fig.cap="Survey regions in WCAs and ENP. ENP monitoring is conducted by park personnel", message=FALSE, warning=FALSE}
-sp <- read_sf(file.path(get_default_data_path(),                      "EvergladesWadingBird/SiteandMethods/regions/subregions.shp"))
-sp_wgs84 <- st_transform(sp, 4326)
+sp <- sf::read_sf(file.path(get_default_data_path(),                      "EvergladesWadingBird/SiteandMethods/regions/subregions.shp"))
+sp <- sf::st_transform(sp, sf::st_crs("+proj=longlat +datum=WGS84"))
+osm_credit <- maptiles::get_credit("OpenStreetMap")
+get_basemap <- function(extent, zoom) {
+  maptiles::get_tiles(extent, provider = "OpenStreetMap", zoom = zoom,
+                      crop = TRUE, project = FALSE)
+}
 
-# 2. Extract the exact bounding box of all subregions (with a small buffer)
-bbox <- st_bbox(sp_wgs84)
-pad  <- 0.05 # ~3.5 miles of breathing room around edges
+# Working in Web Mercator to avoid label warping so set coord_sf limits accordingly
+mercator_coord <- function(extent) {
+  lims <- sf::st_bbox(sf::st_transform(sf::st_as_sfc(extent), 3857))
+  coord_sf(crs = 3857, xlim = lims[c("xmin", "xmax")],
+           ylim = lims[c("ymin", "ymax")], expand = FALSE)
+}
 
-map_bounds <- c(
-  left   = as.numeric(bbox["xmin"]) - pad,
-  bottom = as.numeric(bbox["ymin"]) - pad,
-  right  = as.numeric(bbox["xmax"]) + pad,
-  top    = as.numeric(bbox["ymax"]) + pad
-)
-
-# 3. Fetch a map sized to fit the full bounding box
-# Note: Google source ignores bounding boxes and uses center/zoom; 
-# use zoom = 8 with Google, or pass map_bounds to source = "stadia"
-center_loc <- c(
-  mean(c(map_bounds["left"], map_bounds["right"])),
-  mean(c(map_bounds["bottom"], map_bounds["top"]))
-)
-
-base_map <- get_map(
-  location = center_loc,
-  zoom     = 8, # Zoom out one level from 9 so the full polygon fits inside the tile
-  maptype  = "terrain",
-  source   = "google"
-)
-
-# 4. Plot and crop cleanly to your exact subregion extent
-ggmap(base_map) +
-  geom_sf(data = sp_wgs84, aes(color = Name), inherit.aes = FALSE, linewidth = 1.1, fill = NA) +
-  coord_sf(
-    xlim = c(map_bounds["left"], map_bounds["right"]),
-    ylim = c(map_bounds["bottom"], map_bounds["top"]),
-    expand = FALSE
-  ) +
-  labs(color = "Subregion") +
-  theme_void()
+pad <- 0.05 # ~3.5 miles of breathing room around edges
+regions_extent <- sf::st_bbox(sp) + c(-pad, -pad, pad, pad)
+regions_basemap <- get_basemap(regions_extent, zoom = 9)
+ggplot() +
+  tidyterra::geom_spatraster_rgb(data = regions_basemap, maxcell = Inf) +
+  geom_sf(data = sp, aes(color = Name), linewidth = 1.1, fill = NA) +
+  mercator_coord(regions_extent) +
+  labs(color = 'Subregion', caption = osm_credit) +
+  theme_void() +
+  theme(plot.caption = element_text(size = 6))
 ```
 
 \newpage
@@ -560,21 +545,21 @@ colonies <- load_datafile("Counts/maxcounts.csv", path = get_default_data_path()
                                  path = get_default_data_path()),
                    by = join_by(group_id, colony)) %>%
   filter(!(region %in% c("enp","other"))) %>%
-  select(colony,subregion,latitude,longitude)
-location <- ggmap::geocode(c("25.883878, -80.794257"), override_limit = TRUE) + c(-.1,.35)
-ggmap::ggmap(ggmap::get_map(location = location, 
-               zoom = 9, maptype = "terrain", source = "google")) +
-  coord_sf(
-    xlim = c(-80.75, -80.2), # Adjust west/east edges
-    ylim = c(25.7, 26.7),   # Adjust south/north edges
-    expand = FALSE
-  ) +
- geom_point(data = colonies, 
-                     aes(x = longitude, y = latitude, colour = subregion), size=1) +
- geom_text(data = colonies, aes(x = longitude, y = latitude, label =  colony), size=1.3, hjust=0, vjust=0) +
- theme_bw() +
+  select(colony,subregion,latitude,longitude) %>%
+  sf::st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
+  
+# WCAs only
+colony_extent <- sf::st_bbox(c(xmin = -80.75, xmax = -80.2, ymin = 25.7, ymax = 26.7),
+                             crs = sf::st_crs(4326))
+colony_basemap <- get_basemap(colony_extent, zoom = 10)
+ggplot() +
+ tidyterra::geom_spatraster_rgb(data = colony_basemap, maxcell = Inf) +
+ geom_sf(data = colonies, aes(colour = subregion), size=1) +
+ geom_sf_text(data = colonies, aes(label = colony), size=1.3, hjust=0, vjust=0) +
+ mercator_coord(colony_extent) +
+ labs(caption = osm_credit) +
  theme_void() +
- theme(legend.position="none")
+ theme(legend.position="none", plot.caption = element_text(size = 6))
 ```
 
 \newpage
