@@ -335,7 +335,7 @@ We marked nests for study within colonies along 4-m wide belt transects oriented
 
 Colonies were monitored from the time most nests had progressed to incubation until all nests on the transects had either failed or fledged young at 14 days of age (White Ibis), 21 days of age (Great Egret) or 50 days (Wood Stork).
 On each visit, all nests were checked for contents using a mirror pole.
-Nests were identified to species based on construction materials, size, and egg and chick characteristics (McVaugh 1975).
+Nests were identified to species based on construction materials, size, and egg and chick characteristics (Meyerriecks 1960).
 Nest start date was taken to be the date of laying of the first egg, determined based on either laying or hatching schedule.
 Nests were assumed to have failed when all eggs or chicks disappeared or were found dead prior to the fledging age (above).
 Barring more detailed evidence at the nest, timing of nest failure was assigned to the midpoint between nest checks.
@@ -941,9 +941,9 @@ timing <- initiation_indicator(maxyear = params$report_year) %>%
     month_idx = pmin(pmax(floor(shifted), 1), 5),
     rem       = shifted - floor(shifted),
     period    = case_when(
-      rem >= 0.66 ~ "Early",
-      rem >= 0.33 ~ "Mid",
-      TRUE        ~ "Late"
+      rem >= 0.66 ~ "early ",
+      rem >= 0.33 ~ "mid-",
+      TRUE        ~ "late "
     ),
     date = paste(period, months_vec[month_idx])
   ) %>%
@@ -953,11 +953,11 @@ timing <- initiation_indicator(maxyear = params$report_year) %>%
     month_idx = pmin(pmax(floor(shifted), 1), 5),
     rem       = shifted - floor(shifted),
     period    = case_when(
-      rem >= 0.66 ~ "Early",
-      rem >= 0.33 ~ "Mid",
-      TRUE        ~ "Late"
+      rem >= 0.66 ~ "early ",
+      rem >= 0.33 ~ "mid-",
+      TRUE        ~ "late "
     ),
-    date_mean = paste(period, months_vec[month_idx])
+    date_mean = paste(period, months_vec[month_idx],sep="")
   ) %>%
   select(year,date_score, date_score_mean,date,date_mean) %>%
   filter(year == params$report_year)
@@ -1096,6 +1096,7 @@ plot_supercolony(maxyear = params$report_year)
 -   Dorn, N.J. and M.I. Cook. 2015. Hydrological disturbance diminishes predator control in wetlands. Ecology, 96(11), 2015, pp. 2984--2993.
 -   Erwin, R. M. 1982. Observer variability in estimating numbers: an experiment. Journal of Field Ornithology 53: 159-67.
 -   Frederick, P. C. 2002. Wading Birds in the Marine Environment. In: Biology of Seabirds. Eds. B. A. and J. Burger Schreiber, 617-55. Boca Raton, Florida: CRC Press.
+-   Frederick, P.C. and M.W. Collopy. 1986. Nesting Success of Five Ciconiiform Species in Relation to Water Conditions in the Florida Everglades The Auk. 106:625-634
 -   Frederick, P. C., Michael W. Collopy. 1989. The Role of Predation in Determining Reproductive Success of Colonially Nesting Wading Birds in the Florida Everglades, The Condor: Ornithological Applications, Volume 91, Issue 4, 1 November 1989, Pages 860–867, https://doi.org/10.2307/1368070
 -   Frederick, P., & Towles, T. 1995. Roseate Spoonbills (Ajaia ajaja) nesting at an inland location in the Everglades. Florida Field Naturalist, 23(3), 65–66.
 -   Frederick, P. C., T. Towles, R. J. Sawicki, and G. T. Bancroft. 1996. Comparison of aerial and ground techniques for discovery and census of wading bird (Ciconiiformes) nesting colonies. Condor 98: 837-40.
@@ -1111,7 +1112,7 @@ plot_supercolony(maxyear = params$report_year)
 -   Kushlan, J. A. 1974. Ecology of the White Ibis in southern Florida, a regional study [Doctoral dissertation, University of Miami].
 -   Mayfield, H. F. 1961. Nesting success calculated from exposure. Wilson Bulletin 73:255-261.
 -   Mayfield, H. F. 1975. Suggestions for calculating nest success. Wilson Bulletin 87:456-466.
--   McVaugh, W., Jr. 1975. The development of four North American herons. Living Bird Quarterly 14:163-183.
+-   Meyerriecks,  Andrew J. 1960. Comparative Breeding Behavior of Four Species of North American Herons. Cambridge, Mass: Nuttall Ornithological Club. https://doi.org/10.5962/bhl.title.155228.
 -   Ogden, J. C. 1994. A comparison of wading bird nesting dynamics, 1931-1946 and 1974-1989 as an indication of changes in ecosystem conditions in the southern Everglades. in: Everglades: the ecosystem and its restoration. Eds. S. and J. C. Ogden Davis, 533-70. 848 pp. Del Ray Beach, Florida: St. Lucie Press.
 -   Ogden, J. C., G. T. Bancroft, and P. C. Frederick. 1997. Ecological success indicators: reestablishment of healthy wading bird populations. In, Ecologic and precursor success criteria for south Florida ecosystem restoration. A Science Subgroup report to the South Florida Ecosystem Restoration Working Group.
 -   Prater, A. J. 1979. Trends in accuracy of counting birds. Bird Study 26: 198-200. Jacksonville District, Jacksonville, FL, and South Florida Water Management District, West Palm Beach, FL.
